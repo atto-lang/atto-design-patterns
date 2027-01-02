@@ -14,9 +14,9 @@ define module memoization_pattern as
       fi
 
       val output = target(input);
-      cached_input = input;
-      cached_output = output;
-      has_value = true;
+      set cached_input <- input;
+      set cached_output <- output;
+      set has_value <- true;
       return output;
     };
   }
