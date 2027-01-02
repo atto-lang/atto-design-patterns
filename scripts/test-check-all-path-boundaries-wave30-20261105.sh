@@ -9,6 +9,7 @@ cp "$root/scripts/check-all.sh" "$project/scripts/check-all.sh"
 printf 'safe\n' > "$project/patterns/a safe.ores"
 printf 'safe\n' > "$project/patterns/b;touch-injected.ores"
 printf 'safe\n' > "$project/patterns/c"$'\n'"line.ores"
+printf 'safe\n' > "$project/patterns/current example.atto"
 cat > "$tmp/bin/compiler" <<'MOCK'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -19,7 +20,7 @@ chmod +x "$tmp/bin/compiler"
 export RUNNER_PATH_LOG="$tmp/paths.log"
 ORESLANG_BIN="$tmp/bin/compiler" bash "$project/scripts/check-all.sh" > "$tmp/output"
 mapfile -d '' -t actual < "$RUNNER_PATH_LOG"
-expected=("$project"/patterns/*.ores)
+expected=("$project"/patterns/*.atto "$project"/patterns/*.ores)
 [[ "${#actual[@]}" -eq "${#expected[@]}" ]]
 for ((i=0; i<${#expected[@]}; i++)); do
   [[ "${actual[i]}" == "${expected[i]}" ]] || {
