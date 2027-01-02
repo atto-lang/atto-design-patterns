@@ -317,11 +317,21 @@ impl LayoutStore {
         }
         // Fail closed forever on u64 exhaustion. fetch_add would wrap and
         // eventually reuse an old store incarnation/issuer.
-        let nonce = NEXT_INCAR
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                current.checked_add(1)
-            })
-            .map_err(|_| AdmissionError("incarnation exhausted"))?;
+        let mut nonce = NEXT_INCAR.load(Ordering::Relaxed);
+        loop {
+            let next = nonce
+                .checked_add(1)
+                .ok_or(AdmissionError("incarnation exhausted"))?;
+            match NEXT_INCAR.compare_exchange_weak(
+                nonce,
+                next,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => break,
+                Err(observed) => nonce = observed,
+            }
+        }
         Ok(Self {
             layout,
             storage: Storage::from_rows(&[], layout, lanes),
